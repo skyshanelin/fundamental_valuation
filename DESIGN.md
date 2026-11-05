@@ -1,0 +1,236 @@
+# DESIGN：用基本面資料預測台股公司市值
+
+定案日期：2026-10-28　用途：機器學習期末專題　資料源：FinMind
+前期評估見 `FEASIBILITY.md`。
+
+## 1. 問題定義
+
+- **主目標**：`log(市值)`，以表格迴歸處理。
+- **延伸目標（保留）**：`log(P/B)`。程式的目標欄位要設計成可替換，之後不必大改就能切換。
+- **預測時點**：每季財報「法定公布截止日」後的第一個交易日，取該日市值。
+
+| 財報季度 | 公布截止日 | 對應市值日 |
+|---|---|---|
+| Q1 | 5/15 | 5/15 後第一個交易日 |
+| Q2 | 8/14 | 8/14 後第一個交易日 |
+| Q3 | 11/14 | 11/14 後第一個交易日 |
+| Q4（年報） | 3/31（次年） | 3/31 後第一個交易日 |
+
+這樣保證輸入用的財報在預測日一定已經公布，不會洩漏。
+
+## 2. 資料範圍
+
+- **公司**：只做上市（TWSE），排除金融保險業。範例跑通後再考慮加入上櫃。
+- **期間**：2015 年至今（IFRS 之後，會計科目一致）。
+- **規模估計**：實測 `load_universe()` 共 **1,135 家**（2026-10-29），× 約 47 季 ≈ 5 萬列。
+- **創新板**：排除（2021 年才開板、季數少、交易量低）。
+- **下市公司**：不另外從 `TaiwanStockDelisting` 補抓。但 1b 實測發現 `TaiwanStockInfo` 本身含部分已下市公司：1,135 家中 1,020 家在市、61 家在 2015 年後下市（資料到下市為止）、54 家 2015 年後完全無資料。倖存者偏差因此減輕但未消除，報告仍須註明。
+
+## 3. 資料來源（FinMind）
+
+| 用途 | dataset |
+|---|---|
+| 損益表 | `TaiwanStockFinancialStatements` |
+| 資產負債表 | `TaiwanStockBalanceSheet` |
+| 現金流量表 | `TaiwanStockCashFlowsStatement` |
+| 月營收 | `TaiwanStockMonthRevenue` |
+| 收盤價 | `TaiwanStockPrice` |
+| 產業別、上市別 | `TaiwanStockInfo` |
+| 發行股數 | `TaiwanStockShareholding`（`NumberOfSharesIssued`，免費可用，已驗證） |
+| 官方市值 | `TaiwanStockMarketValue`（需付費會員，**不使用**） |
+| 交易日曆 | `TaiwanStockTradingDate` |
+| 下市公司 | `TaiwanStockDelisting` |
+
+- 使用免費 token（約 600 次/小時），所有下載結果都存在本機快取，不重複抓。
+- 正式資料管線用 FinMind Python 套件；FinMind MCP 只在對話中探索資料時使用。
+
+## 4. 市值計算（Q5）
+
+市值 = 收盤價 × 發行股數。股數依照下列優先順序取得：
+1. `TaiwanStockMarketValue` 若能免費取用，直接使用官方市值。
+2. 否則用 `TaiwanStockShareholding` 每日的發行股數 × 收盤價。
+3. 再不行，用資產負債表的「普通股股本 ÷ 每股面額」推算。
+
+**驗證規則（階段 1 必做）**：抽 10 家公司，把自算市值和證交所公布值比對。log 誤差中位數應小於 0.01（約 1%），否則回頭檢查股數來源。
+
+**驗證結果（2026-11-05，通過）**：對照值取自 Yahoo 股市基本資料頁的「市值（百萬）」（以 2026-11-04 收盤價計），10 家 log 誤差中位數 **0.0000**。9 家完全一致；鴻海 0.0034，因 FinMind 股數（10/28）比 Yahoo 少 0.34%，推測 10/29 後有股數變動。
+
+## 5. 模型（Q6：期末需三個以上不同模型）
+
+| 角色 | 模型 | 類型 |
+|---|---|---|
+| Baseline 1 | 同產業 P/B 中位數 × 淨值 | 規則法 |
+| Baseline 2 | 線性迴歸（OLS） | 線性 |
+| 模型 A | Ridge / Lasso | 正則化線性 |
+| 模型 B | Random Forest | Bagging 樹 |
+| 模型 C | LightGBM（或 XGBoost） | Boosting 樹 |
+| 模型 D | MLP（sklearn `MLPRegressor`） | 神經網路 |
+
+A–D 四個模型分屬四種不同類型，就算老師把線性模型只算一種，仍滿足「三個以上」。
+
+### 5.1 模型 D：基礎 ANN（2026-10-29 定案）
+
+模型 D 是**作為比較用的基礎 ANN**（前饋式神經網路），目的在回答「最基本的神經網路和樹模型比起來如何」，刻意不做深、不做複雜架構。不使用 Hugging Face 預訓練模型，也不裝 PyTorch，只用 sklearn。
+
+| 設定 | 值 | 原因 |
+|---|---|---|
+| 實作 | `sklearn.neural_network.MLPRegressor` | 不必另裝深度學習框架 |
+| 前處理 | `Pipeline([SimpleImputer, StandardScaler, MLPRegressor])` | 神經網路不吃 NaN、對尺度敏感；補值與標準化只用訓練集 fit（§12.2） |
+| 隱藏層 | 起點 `(64,)`；調參範圍只到兩層 `(64, 32)` | 約 5 萬列資料，太深容易過擬合 |
+| 激活函數 | `relu` | sklearn 預設，課本常見寫法 |
+| 最佳化 | `adam`，`max_iter=500` | sklearn 預設 |
+| 防過擬合 | `early_stopping=True`；L2 正則 `alpha` 在 1e-4–1e-2 間調 | `early_stopping` 只從訓練年份切出內部驗證；`alpha` 與層數用 §6 的 2022 驗證集挑 |
+| 亂數種子 | `random_state=42` | 重跑結果一致 |
+
+- 預期在表格資料上輸給 LightGBM；報告中把這個結果當成觀察呈現。
+- 若課程規定要用 PyTorch / Keras 自行實作，需另裝 PyTorch（約 2–3 GB），並更新 §11。
+
+## 6. 驗證與評估
+
+- **時間切分**：2015–2021 訓練、2022 驗證（調參）、2023 至今測試。不做隨機切分。
+- **指標**：log 尺度的 RMSE、MAE、R²，加上 MAPE；每個模型都要和 Baseline 1、2 對照。
+- **分析**：permutation importance 或 SHAP 看特徵重要度；用殘差找出相對高估、低估的公司。
+
+## 7. 資料處理規則
+
+- 特徵不得包含股價衍生欄位（本益比、殖利率等），避免答案混進輸入。
+- 負值（虧損）用 `sign(x)·log(1+|x|)` 轉換，或改用比率特徵。
+- FinMind 的財報是 long format（每列一個科目），需要轉成「公司 × 季度」的寬表。
+
+## 8. 實作階段
+
+1. **階段 1：資料管線**（2026-11-05 完成）：下載、快取、轉寬表、對齊公布日、計算並驗證市值。細分為 1a 試抓與驗證、1b 全市場下載、1c 建 panel 與驗證市值，介面見 §12。
+2. **階段 2：Baseline**：產業倍數法、OLS。
+3. **階段 3：模型**：Ridge、RF、LightGBM、MLP，以驗證集調參。
+4. **階段 4：分析與報告**：比較表、特徵重要度、殘差分析；有時間再做 `log(P/B)`。
+
+每個階段結束都停下回報。開始階段 1 之前，先列出模組介面與行為清單，確認後才寫程式。
+
+## 9. 待驗證項目（2026-10-29 階段 1a 實測）
+
+- [x] `TaiwanStockMarketValue` 免費會員能否取用 → **不能**（回應 "Your level is register"）。市值改用 §4 第 2 順位。
+- [x] `TaiwanStockShareholding` 是否含發行股數、免費會員能否取用 → **可以**，`NumberOfSharesIssued` 為每日資料（2330 = 25,932,370,067 股）。
+- [x] 免費 token 實際的額度與單次請求範圍 → 每小時 **600 次**；**不能**一次抓全市場某一天（同樣需付費），只能逐檔抓。
+
+其他實測發現：
+- 損益表（`TaiwanStockFinancialStatements`）是**單季**數字；現金流量表（`TaiwanStockCashFlowsStatement`）是**年初累計**，Q2–Q4 需減去前一季。
+- `TaiwanStockInfo` 只有目前在市的股票（日期最早 2020-06-03），同一檔常有多列產業別（1,243 檔上市 4 碼中有 714 檔多列）。金融業的產業名稱是「**金融保險**」（不是「金融保險業」），另有 ETF、存託憑證、創新板，都要排除。
+- `TaiwanStockDelisting` 可用：2015 年以來共 232 筆，但只有代號與名稱，沒有產業別與上市別，加回下市公司前需另外判斷是否屬於金融業、是否為上市公司。
+- 市值驗證的對照值（§12.2）：官方市值需付費，所以由使用者從證交所網站手抄 10 筆。
+
+## 10. 資料存放
+
+```
+data/
+├─ raw/                         FinMind 原始下載快取
+│  ├─ financial_statements/<stock_id>.parquet
+│  ├─ balance_sheet/<stock_id>.parquet
+│  ├─ cash_flows/<stock_id>.parquet
+│  ├─ month_revenue/<stock_id>.parquet
+│  ├─ price/<stock_id>.parquet
+│  ├─ shareholding/<stock_id>.parquet
+│  └─ stock_info.parquet
+└─ processed/
+   └─ panel.parquet             「公司 × 季度」寬表，模型只讀這份
+```
+
+- 一家公司一個檔；檔案存在就視為已下載，下載程式會跳過。中斷或碰到 API 額度上限後重跑，就能接著抓。
+- 一律存 parquet（體積約 CSV 的 1/5–1/10，中文欄位不亂碼）。
+- `data/` 列入 `.gitignore`。資料可以重抓，不進版控。
+- `raw/` 保持 FinMind 原樣；清理與轉換都在產生 `panel.parquet` 時做。模型輸入只來自 `processed/`。
+
+### 1b 下載結果（2026-11-02）
+
+- 6 個 dataset 各 1,135 檔，0 失敗、0 殘留 `.tmp`。下載跨 10/28–11/02，各檔股價最晚日期不同（不影響，§1 的市值日都早於此）。
+- 空檔（2015 年後無資料）：損益表 76、資產負債表 70、現金流量表 74、月營收 80、股價 54、股權 29，大多是 2015 年前就下市或停止交易的公司。**在市的 1,020 家中，三大財報與股權都沒有空檔**，最新財報都到 2026Q2 以上。
+- 1c 要處理的資料問題：
+  - **股權起始晚於股價**：197 家在市公司的 `NumberOfSharesIssued` 比股價晚 30 天以上才開始（例：1563 股價從 2015 年、股權從 2024-05），推測是由上櫃轉上市。這段期間股數改用 §4 第 3 順位（股本 ÷ 面額）。
+  - **股權資料斷層**：幾乎每家都有約 13 天的空檔（農曆年休市），市值日取「當日或之前最近一筆」股數即可。
+  - **發行股數單日變動超過 ±50%**：116 家，可能是減資、合併或資料錯誤，1c 需逐一判斷並納入市值驗證。
+
+## 11. 容量估計（`data/raw/` 已於 2026-11-02 實測）
+
+範圍：`load_universe()` 共 1,135 家，2015 年至今（約 47 季、2,879 個交易日）。
+
+實測每家（2330 / 2317）：損益表 11 KB、資產負債表 36 KB、現金流量表 16 KB、月營收 7 KB、股價 110 KB、股權 85 KB，**合計約 266 KB**。股價與股權兩個每日資料佔 3/4。
+
+| 項目 | 估計 |
+|---|---|
+| `data/raw/`（parquet） | **實測 232 MB**：股價 95、股權 69、資產負債表 31、現金流量表 17、損益表 13、月營收 9 MB；加入上櫃約再 +200 MB |
+| 下載請求數 | 1,135 家 × 6 個 dataset ≈ 6,800 次，以每小時 550 次計約 **12.5 小時** |
+| `data/processed/` | **實測 30.8 MB**（panel.parquet） |
+| Python 虛擬環境 | 0.6–1 GB（pyarrow、scipy、shap+numba、jupyter 最大） |
+| pip / uv 快取 | 300–600 MB，裝完可清除 |
+| FinMind MCP（uvx 環境） | 約 100 MB |
+| 模型檔 | 10 MB – 1 GB，取決於 Random Forest |
+| 合計 | 約 1.5–2 GB，預留 3 GB（C 槽 2026-10-28 剩 89 GB） |
+
+- Random Forest 用預設 `min_samples_leaf=1`、300 棵樹時，存檔可能接近 1 GB。存模型時設 `min_samples_leaf>=5` 或用 `joblib.dump(model, path, compress=3)`，也可以只存預測結果與分數。
+- 階段 1 先抓 2330 一家實測檔案大小，再乘上家數，用實測值更新本表。
+
+## 12. 階段 1 介面（2026-10-28 定案）
+
+### 12.1 結構與環境
+
+```
+src/fv/      config / fetch / universe / calendar / statements / revenue / market_value / panel
+scripts/     download.py / build_panel.py / validate_mcap.py
+tests/       pytest，全部用假資料，不連網
+```
+
+- 專案內 `.venv`。階段 1 只裝 `FinMind pandas pyarrow pytest`，模型套件到階段 2、3 再裝。安裝指令由使用者執行。
+
+### 12.2 模組行為
+
+| 模組 | 介面 | 行為 |
+|---|---|---|
+| config | `get_token()` | 從 `FINMIND_TOKEN` 讀取；未設定時報錯，訊息不含 token |
+| fetch | `fetch_stock(dataset, stock_id, start, end) -> Path` | 檔案存在就跳過；先寫 `.tmp` 再改名；查無資料存空檔 |
+| fetch | `fetch_all(dataset, stock_ids)` | 每小時 ≤ 550 次；撞額度上限就整批停止並回報進度；週日 00:00–07:00 不開始；log 不含 URL / token |
+| universe | `load_universe()` | 上市（`type == "twse"`）、4 碼且不以 0 開頭；任一列產業別為「金融保險」「ETF」「存託憑證」「創新板股票」「創新版股票」的股票整檔排除；去重。下市公司不納入（報告註明倖存者偏差） |
+| calendar | `target_date(year, quarter, trading_days)` | 截止日（§1）**之後**第一個交易日（截止日當天不算）；交易日來自 `TaiwanStockTradingDate`，備案用 2330 股價日期 |
+| statements | `to_wide(raw_df)` | 依 `type` pivot；年初累計的科目轉單季；另產生 TTM 欄位；負值轉換不在這裡做 |
+| revenue | `revenue_features(raw_df, target_date)` | 只用法定公布日（次月 10 日）早於 target_date 的月份；近 3 月合計與 YoY |
+| market_value | `shares_on` / `market_cap` / `validate` | 股數依 §4 順序並記錄來源；驗證 log 誤差中位數 ≥ 0.01 即失敗 |
+| panel | `build_panel()` | 一列一個「公司 × 季」；`close`、`shares` 只算目標用、不當特徵；目標欄位由 `TARGET_COLUMNS` 切換；缺值保留 NaN |
+
+- 缺值補值放進模型 pipeline，只用訓練集 fit。
+- 市值驗證的對照值：`TaiwanStockMarketValue` 免費可用就用它；否則由使用者從證交所網站手抄 10 筆到 `data/validation/twse_mcap.csv`。不爬證交所網站。
+
+### 12.3 測試清單
+
+1. 檔案已存在時 `fetch_stock` 不送請求
+2. 額度錯誤時停止，不留 `.tmp` 或半成品
+3. 空結果存成空檔，重跑跳過
+4. `target_date` 四季各一例，含截止日遇假日、週末
+5. 累計轉單季：Q1 不變，Q2 = 累計 Q2 − 累計 Q1
+6. 月營收不用到 target_date 之後才公布的月份
+7. panel 不含黑名單欄位（PER、殖利率等）
+8. (stock_id, year, quarter) 唯一
+9. token 不出現在 log 或例外訊息
+
+### 12.4 子階段
+
+- **1a**：只抓 2330 與少數幾家；完成 §9 三項驗證；實測檔案大小並回寫 §11。
+- **1b**：全市場下載（1,135 家 × 6 個 dataset ≈ 6,800 次，約 12.5 小時，由使用者在背景執行，可分幾次）。介面見 §12.5。
+- **1c**：轉寬表、建 panel、驗證市值。
+
+每個子階段結束都停下回報。
+
+### 12.5 1b 介面（2026-10-29 定案）
+
+- `universe.load_universe(info_df)`：除 §12.2 的篩選外，每檔只留一列產業別：先去掉大類「電子工業」「化學生技醫療」（只有大類的股票保留大類），再取資料日期最新的一列（處理「觀光事業 → 觀光餐旅」這類改名）。
+- `fetch.fetch_universe(client, stock_ids, datasets, ...)`：外圈逐檔股票、內圈 6 個 dataset，中途停下時已抓的公司資料完整。每次請求前檢查維護時段，進入就停止。非額度的錯誤記入 `FetchReport.failed` 後繼續。
+- `scripts/download.py [--limit N]`：進度印在畫面並寫入 `data/raw/_download.log`；失敗項目寫入 `data/raw/_failures.csv`。結束碼 0 全部完成、2 因額度或維護停止、1 其他錯誤。重跑即續抓。
+
+### 12.6 1c 介面（2026-11-05 定案）
+
+- **特徵科目（Q17）**：只取抽樣中 ≥ 90% 公司都有的科目，清單寫死在 `statements.py`（損益表 14、資產負債表 31、現金流量表 19）。資產負債表丟掉 `_per`（佔總資產百分比）與重複的 `TotalLiabilitiesEquity`；現金流量表丟掉期初 / 期末現金餘額（是時點數字，不能拆單季）與重複的稅前淨利。損益表、現金流量表另加 `_ttm`（連續 4 季合計）。欄位前綴 `is_` / `bs_` / `cf_` / `rev_`。
+- **月營收公布日（Q18，實作時修正）**：原定「有 `create_time` 用它，沒有用次月 10 日」。實測 `create_time` 有 94% 缺值，且部分是事後重抓的日期（晚了 600 多天），會誤把已公布的月份當成未公布。改為**一律用法定截止日（次月 10 日）**，和財報用法定截止日的做法一致。特徵：`rev_3m`、`rev_3m_yoy`、`rev_12m`；最新可用月份距市值日超過 2 個月時為 NaN。
+- **發行股數（Q19）**：先清掉「單日變動超過 ±50%、60 筆內又回到原水準 ±5%」的區段；取市值日當天或之前 30 天內最近一筆，否則用最近一季「普通股股本 ÷ 10」，記錄於 `shares_source`。與股本推算值相差超過 2 倍時標記 `shares_suspect`，保留在 panel，階段 2 再決定是否排除。
+- **收盤價（Q20）**：市值日無成交時往前找 5 個交易日內最近一筆，超過就丟掉這一列。
+- **驗證（Q21）**：`scripts/validate_mcap.py` 第一次執行產生 `data/validation/twse_mcap.csv` 範本（10 家），使用者填入同一交易日的市值（百萬元）；程式用 FinMind 抓該日收盤價（10 次請求）算市值並比對。另對 panel 全部列比對「股權資料股數 / 股本推算股數」的分布。
+- **季度範圍（Q22）**：2015Q1 起，到市值日不晚於交易日曆最後一天的季度為止；下市公司保留到最後一個有股價的季度。
+- panel 只保留原始金額，負值轉換與補值放在模型 pipeline。`build_report.txt` 記錄每一步丟掉的列數與原因。
+
+**1c 實測（2026-11-05）**：panel 43,269 列、1,056 家、100 個特徵，2015Q1–2026Q2，30.8 MB，建置約 80 秒。丟掉：76 家無損益表、629 列市值日前 5 個交易日無收盤價、30 列市值日超出交易日曆（已公布的 2026Q3）。股數改用股本 ÷ 10 共 1,103 列；`shares_suspect` 149 列（27 家）。自我檢查：41,915 列的股權股數與股本 ÷ 10 的 |log 差| 中位數 0.0000，超過 1% 的 4.9%、超過 2 倍的 0.36%。缺值最多的是 `cf_DecreaseInShortTermLoans_ttm`（52%）；`bs_RightOfUseAsset` 缺 28%（IFRS 16 自 2019 年才有）。
