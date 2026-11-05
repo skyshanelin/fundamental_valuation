@@ -1,0 +1,16 @@
+# 每次 commit 前自動執行（DESIGN §13 Q30）。安裝：.\.venv\Scripts\pre-commit.exe install
+# Windows 上路徑要用反斜線並加雙引號，pre-commit 才會當成相對路徑而不是去 PATH 找。
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check
+        entry: '".venv\Scripts\python.exe" -m ruff check'
+        language: system
+        types: [python]
+      - id: pytest
+        name: pytest
+        entry: '".venv\Scripts\python.exe" -m pytest -q'
+        language: system
+        pass_filenames: false
+        always_run: true

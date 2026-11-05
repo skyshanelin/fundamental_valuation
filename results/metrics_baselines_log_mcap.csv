@@ -1,0 +1,15 @@
+target,model,split,year,rmse,mae,r2,mape,n
+log_mcap,industry_pb,val,all,0.6066,0.4488,0.8153,0.4023,3823
+log_mcap,industry_pb,val,2022,0.6066,0.4488,0.8153,0.4023,3823
+log_mcap,industry_pb,test,all,0.7122,0.5283,0.7629,0.4520,13904
+log_mcap,industry_pb,test,2023,0.6480,0.4856,0.7898,0.4067,3885
+log_mcap,industry_pb,test,2024,0.6889,0.5201,0.7613,0.4273,3960
+log_mcap,industry_pb,test,2025,0.7204,0.5301,0.7613,0.4701,4035
+log_mcap,industry_pb,test,2026,0.8455,0.6225,0.7269,0.5513,2024
+log_mcap,ols,val,all,0.5238,0.3887,0.8623,0.4089,3823
+log_mcap,ols,val,2022,0.5238,0.3887,0.8623,0.4089,3823
+log_mcap,ols,test,all,0.5832,0.4381,0.8410,0.3740,13904
+log_mcap,ols,test,2023,0.5409,0.4092,0.8535,0.3436,3885
+log_mcap,ols,test,2024,0.5633,0.4289,0.8404,0.3543,3960
+log_mcap,ols,test,2025,0.5810,0.4401,0.8447,0.3821,4035
+log_mcap,ols,test,2026,0.6937,0.5078,0.8162,0.4549,2024

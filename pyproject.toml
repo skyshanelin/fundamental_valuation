@@ -6,3 +6,14 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]          # 腳本先 sys.path.insert 再 import fv
+"scripts/probe_1a.py" = ["E501"]  # 1a 一次性試抓腳本，保留原樣

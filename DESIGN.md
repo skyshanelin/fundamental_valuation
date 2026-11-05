@@ -100,7 +100,7 @@ A–D 四個模型分屬四種不同類型，就算老師把線性模型只算�
 ## 8. 實作階段
 
 1. **階段 1：資料管線**（2026-11-05 完成）：下載、快取、轉寬表、對齊公布日、計算並驗證市值。細分為 1a 試抓與驗證、1b 全市場下載、1c 建 panel 與驗證市值，介面見 §12。
-2. **階段 2：Baseline**：產業倍數法、OLS。
+2. **階段 2：Baseline**：產業倍數法、OLS。介面見 §13。
 3. **階段 3：模型**：Ridge、RF、LightGBM、MLP，以驗證集調參。
 4. **階段 4：分析與報告**：比較表、特徵重要度、殘差分析；有時間再做 `log(P/B)`。
 
@@ -234,3 +234,50 @@ tests/       pytest，全部用假資料，不連網
 - panel 只保留原始金額，負值轉換與補值放在模型 pipeline。`build_report.txt` 記錄每一步丟掉的列數與原因。
 
 **1c 實測（2026-11-05）**：panel 43,269 列、1,056 家、100 個特徵，2015Q1–2026Q2，30.8 MB，建置約 80 秒。丟掉：76 家無損益表、629 列市值日前 5 個交易日無收盤價、30 列市值日超出交易日曆（已公布的 2026Q3）。股數改用股本 ÷ 10 共 1,103 列；`shares_suspect` 149 列（27 家）。自我檢查：41,915 列的股權股數與股本 ÷ 10 的 |log 差| 中位數 0.0000，超過 1% 的 4.9%、超過 2 倍的 0.36%。缺值最多的是 `cf_DecreaseInShortTermLoans_ttm`（52%）；`bs_RightOfUseAsset` 缺 28%（IFRS 16 自 2019 年才有）。
+
+## 13. 階段 2 介面（2026-11-05 定案）
+
+### 13.1 決定（Q23–Q30）
+
+- **Q23 產業 P/B**：Baseline 1 的產業 log(P/B) 中位數只用訓練資料算，每個產業一個值，不用預測當季同業的股價，和 ML 模型同樣看不到當季價格。「同季同業中位數」只可放附錄當參考。
+- **Q24 淨值**：用 `bs_EquityAttributableToOwnersOfParent`，缺值或 ≤ 0 時改用 `bs_Equity`。兩者都不能用時，預測訓練集 log 市值的中位數。未見過的產業改用全體 P/B 中位數。兩種 fallback 都記錄筆數。
+- **Q25 OLS 特徵**：和階段 3 同一套（100 個財報 / 營收特徵 + `industry` one-hot），讓 OLS 對 Ridge 的差距等於正則化的效果。共線欄位交給 sklearn 的最小範數解，係數不解讀。
+- **Q26 補值**：`SimpleImputer(strategy="median", add_indicator=True)`。
+- **Q27 signed log**：所有特徵做 `sign(x)·log(1+|x|)`，只有 `rev_3m_yoy`（比率）保持原值。
+- **Q28 `shares_suspect`**：從訓練與評估中排除（149 列），報告註明。缺目標值的列也排除。
+- **Q29 重新訓練**：驗證集評估時只用 2015–2021 訓練；測試集評估時用 2015–2022 重新訓練。
+- **Q30 防線**：pre-commit 跑 `ruff check` 與 `pytest -q`；新增真實資料的煙霧測試（沒有 `data/` 時 skip）。
+
+### 13.2 模組
+
+| 模組 | 介面 | 行為 |
+|---|---|---|
+| dataset | `load_panel()`、`prepare(panel, target)`、`split(df)`、`get_xy(df, target)` | `prepare` 排除 `shares_suspect` 與缺目標的列並回報筆數；`split` 依財報 `year` 切 train ≤ 2021 / val 2022 / test ≥ 2023；`get_xy` 的 X = 特徵欄 + `industry`，不含 `close`、`shares`、`market_cap`、`log_*` 等目標相關欄位 |
+| features | `signed_log(x)`、`make_preprocessor(numeric_cols)` | `ColumnTransformer`：數值欄 signed log → 中位數補值＋缺值指示 → 標準化；`industry` one-hot（未見過的類別全 0）。只在 `Pipeline.fit` 時用訓練集 fit |
+| baselines | `IndustryPB()` | sklearn 風格 `fit(X, y)` / `predict(X)`；log 預測 = 產業 log(P/B) 中位數 + log(淨值)；fallback 筆數存在 `fallback_` |
+| models | `make_ols(X)` | `Pipeline([preprocessor, LinearRegression()])`；階段 3 的模型也放這裡 |
+| evaluate | `metrics(y, y_pred)`、`metrics_by_year(df)` | log 尺度的 RMSE、MAE、R²；MAPE 在原始市值尺度 = 平均 \|exp(ŷ − y) − 1\| |
+| scripts | `run_baselines.py` | 產出 `results/metrics_baselines_<target>.csv`（target、model、split、year、各指標、n）與 `results/predictions/<model>_<target>.parquet`（stock_id、year、quarter、split、y、y_pred）。predictions 不進 git |
+
+### 13.3 測試清單
+
+1. train / val / test 的 (year, quarter) 沒有交集，年份範圍正確
+2. preprocessor 的補值中位數只來自訓練集；測試集缺值補成訓練集中位數
+3. `signed_log` 的 0、正、負各一例，且單調遞增
+4. `IndustryPB`：已知中位數時預測正確；未見過的產業、淨值 fallback 正確
+5. `metrics`：完美預測 RMSE = 0、R² = 1；MAPE 手算對照
+6. `get_xy` 的 X 不含目標相關欄位
+7. 煙霧測試：真實 panel 抽樣跑完兩個 baseline，預測都是有限值
+
+### 13.4 階段 2 實測（2026-11-05，目標 `log_mcap`）
+
+排除 `shares_suspect` 149 列後：train 25,393、val 3,823、test 13,904 列。腳本約 5 秒。
+
+| 模型 | 驗證 RMSE | 驗證 R² | 測試 RMSE | 測試 MAE | 測試 R² | 測試 MAPE |
+|---|---|---|---|---|---|---|
+| Baseline 1 產業 P/B | 0.607 | 0.815 | 0.712 | 0.528 | 0.763 | 0.452 |
+| Baseline 2 OLS | 0.524 | 0.862 | 0.583 | 0.438 | 0.841 | 0.374 |
+
+- 兩者的測試誤差都逐年變大（OLS RMSE：2023 0.54 → 2026 0.69）。特徵裡沒有大盤水準，模型無法反映整體估值的變化，階段 4 要討論。
+- Baseline 1 的 fallback：測試集改用 `bs_Equity` 742 列、兩種淨值都不能用 13 列，沒有未見過的產業。
+- 完整逐年結果在 `results/metrics_baselines_log_mcap.csv`。
