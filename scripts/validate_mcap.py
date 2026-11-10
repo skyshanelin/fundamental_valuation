@@ -5,10 +5,6 @@
 用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\validate_mcap.py
 """
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.stdout.reconfigure(encoding="utf-8")
 
 import numpy as np
 import pandas as pd
@@ -17,6 +13,8 @@ from fv import config, fetch
 from fv.market_value import clean_shares, implied_shares, shares_on, validate
 from fv.statements import BS_ITEMS, to_wide
 from fv.universe import load_universe
+
+sys.stdout.reconfigure(encoding="utf-8")
 
 REFERENCE = config.DATA_DIR / "validation" / "twse_mcap.csv"
 # 大型股、傳產、有減資紀錄（1472）、由上櫃轉上市（1563）

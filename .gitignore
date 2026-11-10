@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 *.tmp
 results/predictions/
+models/*/results/predictions/
+models/*/tune.log
+*.egg-info/

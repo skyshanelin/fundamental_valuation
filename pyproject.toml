@@ -1,10 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "fundamental-valuation"
 version = "0.1.0"
 requires-python = ">=3.12"
+dependencies = [
+    "FinMind",
+    "lightgbm",
+    "loguru",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scikit-learn",
+]
+
+[project.optional-dependencies]
+dev = ["pre-commit", "pytest", "ruff"]
+
+# 安裝：.\.venv\Scripts\python.exe -m pip install -e ".[dev]"（裝完 scripts、models 可直接 import fv）
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "."]
+pythonpath = ["."]              # 測試要 import 根目錄的 models/
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -15,5 +35,4 @@ src = ["src", "."]
 select = ["E", "F", "I"]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/*" = ["E402"]          # 腳本先 sys.path.insert 再 import fv
 "scripts/probe_1a.py" = ["E501"]  # 1a 一次性試抓腳本，保留原樣

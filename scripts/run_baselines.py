@@ -5,10 +5,6 @@ r"""階段 2：Baseline 1（產業 P/B）與 Baseline 2（OLS）（DESIGN §13�
 """
 import argparse
 import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.stdout.reconfigure(encoding="utf-8")
 
 import pandas as pd
 
@@ -17,6 +13,8 @@ from fv.baselines import IndustryPB
 from fv.dataset import get_xy, load_panel, prepare, split
 from fv.evaluate import metrics_by_year
 from fv.models import make_ols
+
+sys.stdout.reconfigure(encoding="utf-8")
 
 RESULTS = config.PROJECT_ROOT / "results"
 MODELS = {"industry_pb": lambda X: IndustryPB(), "ols": make_ols}

@@ -3,10 +3,7 @@
 共約 20 次 FinMind 請求。結果印在畫面上，同時存到 data/probe/probe_1a.txt。
 用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\probe_1a.py
 """
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import pandas as pd
 
