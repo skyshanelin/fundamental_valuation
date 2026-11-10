@@ -1,7 +1,7 @@
 # DESIGN：用基本面資料預測台股公司市值
 
 定案日期：2026-10-28　用途：機器學習期末專題　資料源：FinMind
-前期評估見 `FEASIBILITY.md`。
+前期評估見 `docs/FEASIBILITY.md`。
 
 ## 1. 問題定義
 
@@ -61,16 +61,15 @@
 |---|---|---|
 | Baseline 1 | 同產業 P/B 中位數 × 淨值 | 規則法 |
 | Baseline 2 | 線性迴歸（OLS） | 線性 |
-| 模型 A | Ridge / Lasso | 正則化線性 |
-| 模型 B | Random Forest | Bagging 樹 |
-| 模型 C | LightGBM（或 XGBoost） | Boosting 樹 |
-| 模型 D | MLP（sklearn `MLPRegressor`） | 神經網路 |
+| 模型 A | LightGBM | Boosting 樹 |
+| 模型 B | MLP（sklearn `MLPRegressor`） | 神經網路 |
+| 模型 C | KNN（sklearn `KNeighborsRegressor`） | Instance-based |
 
-A–D 四個模型分屬四種不同類型，就算老師把線性模型只算一種，仍滿足「三個以上」。
+2026-11-06 依 §14 Q41 縮成三個模型（原本另有 Ridge / Lasso、Random Forest）。三個模型分屬三種不同的學習方式，滿足「三個以上」；兩個 baseline 是對照組，不算在內。
 
-### 5.1 模型 D：基礎 ANN（2026-10-29 定案）
+### 5.1 模型 B：基礎 ANN（2026-10-29 定案）
 
-模型 D 是**作為比較用的基礎 ANN**（前饋式神經網路），目的在回答「最基本的神經網路和樹模型比起來如何」，刻意不做深、不做複雜架構。不使用 Hugging Face 預訓練模型，也不裝 PyTorch，只用 sklearn。
+模型 B 是**作為比較用的基礎 ANN**（前饋式神經網路），目的在回答「最基本的神經網路和樹模型比起來如何」，刻意不做深、不做複雜架構。不使用 Hugging Face 預訓練模型，也不裝 PyTorch，只用 sklearn。
 
 | 設定 | 值 | 原因 |
 |---|---|---|
@@ -101,7 +100,7 @@ A–D 四個模型分屬四種不同類型，就算老師把線性模型只算�
 
 1. **階段 1：資料管線**（2026-11-05 完成）：下載、快取、轉寬表、對齊公布日、計算並驗證市值。細分為 1a 試抓與驗證、1b 全市場下載、1c 建 panel 與驗證市值，介面見 §12。
 2. **階段 2：Baseline**：產業倍數法、OLS。介面見 §13。
-3. **階段 3：模型**：Ridge、RF、LightGBM、MLP，以驗證集調參。
+3. **階段 3：模型**：LightGBM、MLP、KNN，以驗證集調參。介面見 §14。
 4. **階段 4：分析與報告**：比較表、特徵重要度、殘差分析；有時間再做 `log(P/B)`。
 
 每個階段結束都停下回報。開始階段 1 之前，先列出模組介面與行為清單，確認後才寫程式。
@@ -162,10 +161,9 @@ data/
 | Python 虛擬環境 | 0.6–1 GB（pyarrow、scipy、shap+numba、jupyter 最大） |
 | pip / uv 快取 | 300–600 MB，裝完可清除 |
 | FinMind MCP（uvx 環境） | 約 100 MB |
-| 模型檔 | 10 MB – 1 GB，取決於 Random Forest |
+| 模型檔 | 不存（§14 Q36），只存參數、預測值與分數 |
 | 合計 | 約 1.5–2 GB，預留 3 GB（C 槽 2026-10-28 剩 89 GB） |
 
-- Random Forest 用預設 `min_samples_leaf=1`、300 棵樹時，存檔可能接近 1 GB。存模型時設 `min_samples_leaf>=5` 或用 `joblib.dump(model, path, compress=3)`，也可以只存預測結果與分數。
 - 階段 1 先抓 2330 一家實測檔案大小，再乘上家數，用實測值更新本表。
 
 ## 12. 階段 1 介面（2026-10-28 定案）
@@ -179,6 +177,7 @@ tests/       pytest，全部用假資料，不連網
 ```
 
 - 專案內 `.venv`。階段 1 只裝 `FinMind pandas pyarrow pytest`，模型套件到階段 2、3 再裝。安裝指令由使用者執行。
+- 2026-11-10：相依套件列在 `pyproject.toml`，以 `pip install -e ".[dev]"` 安裝；`fv` 裝成可編輯套件，scripts 與 `models/*/run.py` 不再改 `sys.path`。
 
 ### 12.2 模組行為
 
@@ -241,7 +240,7 @@ tests/       pytest，全部用假資料，不連網
 
 - **Q23 產業 P/B**：Baseline 1 的產業 log(P/B) 中位數只用訓練資料算，每個產業一個值，不用預測當季同業的股價，和 ML 模型同樣看不到當季價格。「同季同業中位數」只可放附錄當參考。
 - **Q24 淨值**：用 `bs_EquityAttributableToOwnersOfParent`，缺值或 ≤ 0 時改用 `bs_Equity`。兩者都不能用時，預測訓練集 log 市值的中位數。未見過的產業改用全體 P/B 中位數。兩種 fallback 都記錄筆數。
-- **Q25 OLS 特徵**：和階段 3 同一套（100 個財報 / 營收特徵 + `industry` one-hot），讓 OLS 對 Ridge 的差距等於正則化的效果。共線欄位交給 sklearn 的最小範數解，係數不解讀。
+- **Q25 OLS 特徵**：和階段 3 同一套（100 個財報 / 營收特徵 + `industry` one-hot），讓 OLS 和階段 3 模型的差距只來自模型本身。共線欄位交給 sklearn 的最小範數解，係數不解讀。
 - **Q26 補值**：`SimpleImputer(strategy="median", add_indicator=True)`。
 - **Q27 signed log**：所有特徵做 `sign(x)·log(1+|x|)`，只有 `rev_3m_yoy`（比率）保持原值。
 - **Q28 `shares_suspect`**：從訓練與評估中排除（149 列），報告註明。缺目標值的列也排除。
@@ -281,3 +280,61 @@ tests/       pytest，全部用假資料，不連網
 - 兩者的測試誤差都逐年變大（OLS RMSE：2023 0.54 → 2026 0.69）。特徵裡沒有大盤水準，模型無法反映整體估值的變化，階段 4 要討論。
 - Baseline 1 的 fallback：測試集改用 `bs_Equity` 742 列、兩種淨值都不能用 13 列，沒有未見過的產業。
 - 完整逐年結果在 `results/metrics_baselines_log_mcap.csv`。
+
+## 14. 階段 3 介面（2026-11-05 定案）
+
+### 14.1 決定（Q31–Q39）
+
+- **Q31 調參**：`ParameterGrid` 逐組試，每組用 train（2015–2021）訓練、在 val（2022）算 RMSE，取最低者。
+- **Q32 參數範圍**：
+
+| 模型 | 參數 | 組數 |
+|---|---|---|
+| LightGBM | `n_estimators` ∈ {500, 1500}；`learning_rate` ∈ {0.03, 0.1}；`num_leaves` ∈ {31, 63}；`min_child_samples` ∈ {20, 50} | 16 |
+| MLP | §5.1：`hidden_layer_sizes` ∈ {(64,), (64, 32)}；`alpha` ∈ {1e-4, 1e-3, 1e-2} | 6 |
+| KNN | `n_neighbors` ∈ {5, 10, 20, 50}；`weights` ∈ {uniform, distance} | 8 |
+
+- **Q33**：~~Ridge 與 Lasso 都做，同屬模型 A。~~ 被 Q41 取代。
+- **Q34 前處理**：三種模型共用 §13 的前處理（signed log、補值＋缺值指示、標準化、產業 one-hot）。
+- **Q35**：Boosting 樹用 LightGBM（Q41 後為模型 A）。
+- **Q36**：不存模型檔，只存最佳參數、預測值與分數。LightGBM、MLP 設 `random_state=42`；LightGBM、KNN 用全部核心（`n_jobs=-1`）。
+- **Q37 測試集只開一次**：先跑調參（只用 train / val），停下回報驗證集結果，確認後才跑測試；看過測試分數後不再調參。測試時用 2015–2022 重新訓練。
+- **Q38**：階段 2 先 commit（`39011e6`）。
+- **Q39**：在本機跑，不用 Colab。每個模型各一個資料夾；調參與測試由使用者自己在 VS Code 終端機執行。
+- **Q40（2026-11-05 追加）**：加入 KNN（Q41 後為模型 C）（`KNeighborsRegressor`，instance-based），同樣共用前處理。意義是「用財報最像的公司當可比公司」，報告中與 Baseline 1（同產業）對照。已知限制：231 維的距離區分度差、鄰居常是同一家公司的過去季度、無法外推到訓練範圍外的規模。
+- **Q41（2026-11-06）**：期末只需三個模型，改為 **A LightGBM、B MLP、C KNN**，移除 Ridge / Lasso 與 Random Forest（當時尚未跑調參，沒有結果被丟掉）。理由：
+  - Ridge / Lasso 和 Baseline 2 的 OLS 用同一套特徵，只差正則化，預期分數接近 OLS，能討論的不多。
+  - Random Forest 和 LightGBM 同屬樹的集成，只留一個；LightGBM 通常較準、較快。
+  - MLP、KNN 都是課堂教過的，且學習方式不同（學一個函數 vs. 找相似樣本）；KNN 的「財報相似」可與 Baseline 1 的「同產業」對照。
+  - 三者分屬 Boosting 樹、神經網路、instance-based 三種類型。
+
+### 14.2 結構
+
+```
+models/
+├─ lgbm/            模型 A（不叫 lightgbm，避免和套件同名）
+├─ mlp/             模型 B
+└─ knn/             模型 C
+   ├─ model.py      GRID（參數範圍）、build(X, params)（Pipeline = 共用前處理 + 模型）
+   ├─ run.py        python models/<資料夾>/run.py --stage tune|test [--target log_mcap]
+   └─ results/      tuning_<target>.csv、best_params_<target>.json、metrics_<target>.csv、predictions/
+```
+
+| 模組 | 介面 | 行為 |
+|---|---|---|
+| `fv/models.py` | `make_pipeline(X, estimator)` | 共用前處理 + 模型；`make_ols` 改用它 |
+| `fv/tuning.py` | `tune(build, grid, train, val, target)` | 回傳 (每組參數的驗證分數表, 最佳參數)；介面上拿不到測試集 |
+| `fv/tuning.py` | `save_params` / `load_params` | JSON 存讀；list 轉回 tuple（MLP 隱藏層） |
+| `fv/runner.py` | `run(model_module, folder, argv)` | 模型名稱取資料夾名。`tune`：寫 tuning 表與 best_params；`test`：讀 best_params（沒有就報錯），用 2015–2022 重新訓練、評估測試集一次，寫 metrics 與 predictions |
+| `scripts/compare_models.py` | — | 合併 baseline 與三個模型資料夾的測試分數 → `results/comparison_<target>.csv` |
+
+- `models/*/results/predictions/` 與 `models/*/tune.log` 不進 git；其餘結果檔進 git。
+
+### 14.3 測試清單
+
+1. 三種模型（LightGBM、MLP、KNN）都能在假資料上 fit / predict，輸出為有限值
+2. `tune` 選出驗證 RMSE 最低的參數（已知答案的假資料）
+3. `tune` 介面不含測試集；`test` 階段沒有 best_params 時報錯
+4. 固定種子下 LightGBM、MLP 訓練兩次預測相同
+5. best_params JSON 存讀不變（含 tuple）
+6. 煙霧測試：真實 panel 抽樣，三種模型都跑得完
