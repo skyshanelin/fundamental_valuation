@@ -40,6 +40,13 @@ def curve(model, target):
     return pd.read_csv(files[-1])
 
 
+def stage4(path, how_to_make):
+    """階段 4 的結果檔；沒有時說明要先跑哪支程式。"""
+    if not path.exists():
+        raise FileNotFoundError(f"找不到 {path}，請先執行 {how_to_make}")
+    return pd.read_csv(path, dtype={"stock_id": str})
+
+
 def scores(target):
     """每個模型的驗證與測試整體 RMSE / MAE / R² / MAPE。"""
     base = pd.read_csv(ROOT / "results" / f"metrics_baselines_{target}.csv")
@@ -86,6 +93,12 @@ def main():
         "knn_neighbors.csv": pd.read_csv(ROOT / "models" / "knn" / "results" / f"neighbors_{target}.csv"),
         "knn_pca.csv": expand_params(pd.read_csv(ROOT / "models" / "knn" / "results" / f"pca_{target}.csv")),
     }
+    lgbm_results = ROOT / "models" / "lgbm" / "results"
+    tables["lgbm_importance.csv"] = stage4(lgbm_results / f"importance_{target}.csv", r"models\lgbm\importance.py")
+    tables["lgbm_importance_groups.csv"] = stage4(lgbm_results / f"importance_groups_{target}.csv",
+                                                  r"models\lgbm\importance.py")
+    tables["residuals_by_company.csv"] = stage4(ROOT / "results" / f"residuals_by_company_{target}.csv",
+                                                r"scripts\residuals.py")
     for m in MODELS:
         tables[f"{m}_tuning.csv"] = expand_params(pd.read_csv(ROOT / "models" / m / "results" / f"tuning_{target}.csv"))
 
