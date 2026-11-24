@@ -1,0 +1,7 @@
+{
+  "alpha": 0.1,
+  "hidden_layer_sizes": [
+    128,
+    64
+  ]
+}

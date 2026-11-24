@@ -1,0 +1,13 @@
+params,rmse,mae,r2,mape,n,seconds,model
+"{""colsample_bytree"": 0.5, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 10}",0.3254,0.2393,0.9469,0.2459,3823,15.5000,lgbm
+"{""colsample_bytree"": 0.5, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 10}",0.3263,0.2401,0.9466,0.2467,3823,10.2000,lgbm
+"{""colsample_bytree"": 0.5, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 7}",0.3267,0.2426,0.9464,0.2504,3823,13.1000,lgbm
+"{""colsample_bytree"": 1.0, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 7}",0.3275,0.2427,0.9462,0.2509,3823,16.1000,lgbm
+"{""colsample_bytree"": 0.5, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 7}",0.3283,0.2442,0.9459,0.2520,3823,8.1000,lgbm
+"{""colsample_bytree"": 1.0, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 7}",0.3291,0.2443,0.9456,0.2527,3823,10.5000,lgbm
+"{""colsample_bytree"": 0.7, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 10}",0.3309,0.2448,0.9450,0.2524,3823,15.1000,lgbm
+"{""colsample_bytree"": 0.7, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 7}",0.3317,0.2433,0.9448,0.2511,3823,13.0000,lgbm
+"{""colsample_bytree"": 0.7, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 10}",0.3319,0.2457,0.9447,0.2535,3823,10.4000,lgbm
+"{""colsample_bytree"": 1.0, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 12000, ""num_leaves"": 10}",0.3324,0.2456,0.9446,0.2545,3823,18.2000,lgbm
+"{""colsample_bytree"": 0.7, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 7}",0.3330,0.2446,0.9443,0.2522,3823,8.9000,lgbm
+"{""colsample_bytree"": 1.0, ""learning_rate"": 0.1, ""min_child_samples"": 10, ""n_estimators"": 8000, ""num_leaves"": 10}",0.3331,0.2462,0.9443,0.2551,3823,12.7000,lgbm

@@ -1,0 +1,6 @@
+target,model,split,year,rmse,mae,r2,mape,n
+log_mcap,lgbm,test,all,0.4763,0.3430,0.8939,0.2881,13904
+log_mcap,lgbm,test,2023,0.3759,0.2729,0.9293,0.2275,3885
+log_mcap,lgbm,test,2024,0.4676,0.3478,0.8900,0.2824,3960
+log_mcap,lgbm,test,2025,0.4863,0.3522,0.8912,0.3035,4035
+log_mcap,lgbm,test,2026,0.6228,0.4498,0.8518,0.3847,2024

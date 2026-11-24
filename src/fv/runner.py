@@ -31,13 +31,13 @@ def run(module, folder, argv=None):
           f"缺目標 {report['missing_target']} 列")
 
     if args.stage == "tune":
-        print(f"[{name}] 調參，共 {len(ParameterGrid(module.GRID))} 組", flush=True)
+        print(f"[{name}]  {len(ParameterGrid(module.GRID))} 組", flush=True)
         table, best = tune(module.build, module.GRID, parts["train"], parts["val"], args.target)
-        print(f"[{name}] 最佳 {best}  val RMSE {table['rmse'].iloc[0]:.4f}", flush=True)
+        print(f"[{name}] best {best}  val RMSE {table['rmse'].iloc[0]:.4f}", flush=True)
         results.mkdir(parents=True, exist_ok=True)
         table.assign(model=name).to_csv(results / f"tuning_{args.target}.csv", index=False, float_format="%.4f")
         save_params(best, best_path)
-        print(f"已存 {best_path}")
+        print(f"save {best_path}")
         return
 
     if not best_path.exists():

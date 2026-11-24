@@ -1,0 +1,11 @@
+﻿item,value,target,params
+驗證集筆數,3823.0000,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+K（鄰居數）,6.0000,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+第 1 近的鄰居是同一家公司（比例）,0.5224,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+6 個鄰居全是同一家公司（比例）,0.1185,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+6 個鄰居中同一家公司的平均個數,2.1988,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+全部 val RMSE,0.5362,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+第 1 近是同一家：筆數,1997.0000,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+第 1 近是同一家：val RMSE,0.4260,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+第 1 近是別家：筆數,1826.0000,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"
+第 1 近是別家：val RMSE,0.6352,log_mcap,"{'n_neighbors': 6, 'weights': 'distance'}"

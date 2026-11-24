@@ -9,12 +9,15 @@ from lightgbm import LGBMRegressor
 from fv.models import make_pipeline
 
 GRID = {
-    "n_estimators": [500, 1500],
-    "learning_rate": [0.03, 0.1],
-    "num_leaves": [31, 63],
-    "min_child_samples": [20, 50],
+    "n_estimators": [8000, 12000],
+    "learning_rate": [0.1],
+    "num_leaves": [7, 10],
+    "min_child_samples": [10],
+    "colsample_bytree": [0.5, 0.7, 1.0],
 }
 
 
 def build(X, params):
-    return make_pipeline(X, LGBMRegressor(n_jobs=-1, random_state=42, verbosity=-1, **params))
+    lgbm = LGBMRegressor(n_jobs=-1, random_state=42, verbosity=-1, **params)
+    return make_pipeline(X, lgbm)
+   

@@ -1,0 +1,7 @@
+{
+  "colsample_bytree": 0.5,
+  "learning_rate": 0.1,
+  "min_child_samples": 10,
+  "n_estimators": 12000,
+  "num_leaves": 10
+}

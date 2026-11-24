@@ -10,10 +10,11 @@ from sklearn.neighbors import KNeighborsRegressor
 from fv.models import make_pipeline
 
 GRID = {
-    "n_neighbors": [5, 10, 20, 50],
+    "n_neighbors": [3,4,5,6,7,8,9,10],
     "weights": ["uniform", "distance"],
 }
 
 
 def build(X, params):
-    return make_pipeline(X, KNeighborsRegressor(n_jobs=-1, **params))
+    knn = KNeighborsRegressor(n_jobs=-1, **params)
+    return make_pipeline(X, knn)
