@@ -1,4 +1,4 @@
-r"""用法（專案根目錄）：.\.venv\Scripts\python.exe models\mlp\run.py --stage tune|test [--target log_mcap]"""
+"""用法：python models/mlp/run.py --stage tune|test [--target log_mcap]"""
 import sys
 from pathlib import Path
 

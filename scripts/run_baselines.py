@@ -1,7 +1,7 @@
-r"""階段 2：Baseline 1（產業 P/B）與 Baseline 2（OLS）（DESIGN §13）。
+"""Baseline 1（產業 P/B）與 Baseline 2（OLS）（DESIGN §13）。
 
-用法（專案根目錄）：.\.venv\Scripts\python.exe scripts\run_baselines.py [--target log_mcap]
-驗證集：用 2015–2021 訓練；測試集：用 2015–2022 重新訓練（Q29）。
+驗證集用 2015–2021 訓練；測試集用 2015–2022 重新訓練。
+用法：python scripts/run_baselines.py [--target log_mcap]
 """
 import argparse
 import sys

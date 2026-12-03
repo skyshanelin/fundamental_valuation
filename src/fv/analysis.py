@@ -1,4 +1,4 @@
-"""階段 4 分析：特徵分組、SHAP 彙總、分組 permutation importance（DESIGN §15）。"""
+"""分析工具：特徵分組、SHAP 彙總、分組 permutation importance、相對殘差（DESIGN §15）。"""
 import numpy as np
 import pandas as pd
 
@@ -25,7 +25,7 @@ def original_feature(column):
 
 
 def group_of(feature):
-    """原始特徵名 → 群組（DESIGN §15.1 Q43，依前綴判斷）。"""
+    """原始特徵名 → 群組（依前綴判斷）。"""
     if feature == "industry":
         return "industry"
     if feature.startswith("bs_"):
@@ -53,11 +53,10 @@ def summarize(per_row):
 
 
 def shap_by_feature(contrib, names):
-    """把 LightGBM pred_contrib 的輸出彙總到原始特徵與群組。
+    """把 LightGBM pred_contrib 彙總到原始特徵與群組，回傳 (特徵表, 群組表)。
 
-    contrib 的欄數 = len(names) + 1，最後一欄是基準值（期望預測）。
-    同一原始特徵（或同一群組）的欄位先逐列相加再取絕對值，數值欄與缺值指示欄的效果才不會互相抵銷不計。
-    回傳 (欄位層表, 群組層表)；欄位層表多一欄 group。
+    contrib 最後一欄是基準值。同一特徵（或群組）的欄位先逐列相加再取絕對值，
+    避免數值欄與缺值指示欄的效果互相抵銷。
     """
     contrib = np.asarray(contrib, dtype=float)
     if contrib.ndim != 2 or contrib.shape[1] != len(names) + 1:
@@ -77,10 +76,9 @@ def shap_by_feature(contrib, names):
 
 
 def group_permutation(model, X, y, groups, n_repeats=5, seed=42):
-    """分組 permutation importance：每群的欄位用同一個列順序一起打亂，看 RMSE 增加多少。
+    """分組 permutation importance：同群欄位用同一列順序打亂，看 RMSE 增加多少。
 
-    model 是已訓練好、吃原始 X 的模型（例如整條 Pipeline）。不改動傳入的 X。
-    回傳 (表：index = 群組，rmse_increase、rmse_increase_std、n_columns，依增加量由大到小；基準 RMSE)。
+    model 吃原始 X（例如整條 Pipeline），不會改動 X。回傳 (各群組的 RMSE 增加量表, 基準 RMSE)。
     """
     rng = np.random.default_rng(seed)
     base = metrics(y, model.predict(X))["rmse"]
@@ -115,14 +113,11 @@ def safe_corr(a, b, min_pairs=3):
 
 
 def relative_residuals(pred_df, min_quarters=8):
-    """相對殘差（DESIGN §15.1 Q45–Q47）。
+    """相對殘差 = (實際 − 預測) − 同季全體平均殘差；正值代表市價高於基本面估值（DESIGN §15.1）。
 
-    pred_df 需有 stock_id、year、quarter、y、y_pred（可另有 industry、stock_name 等，會照抄到公司表）。
-    殘差 = 實際 − 預測（正值 = 市場價格高於基本面估值）；相對殘差 = 殘差 − 同一季全體的平均殘差。
-    回傳 (逐列表：加上 resid、rel_resid；
-          公司表：index = stock_id，n_quarters、mean_rel_resid、mean_resid、autocorr、n_pairs，
-                  只留季數 ≥ min_quarters 的公司，依 mean_rel_resid 由高估到低估排序)。
-    autocorr 是同公司相鄰兩季相對殘差的相關係數；相鄰對數少於 3 時為 NaN。
+    pred_df 需有 stock_id、year、quarter、y、y_pred。回傳 (逐列表, 公司表)；
+    公司表只留季數 ≥ min_quarters 的公司，依 mean_rel_resid 由高估到低估排序，
+    autocorr 是相鄰兩季相對殘差的相關（相鄰對數 < 3 時為 NaN）。
     """
     rows = pred_df.copy()
     rows["resid"] = rows["y"] - rows["y_pred"]

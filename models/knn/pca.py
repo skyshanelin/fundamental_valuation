@@ -1,9 +1,7 @@
-r"""KNN + PCA 實驗：前處理後先用 PCA 降維，再跑 KNN，和不降維比較（報告用）。
+"""KNN + PCA：前處理後先降維再跑 KNN，與不降維比較（只用 train / val）。
 
-PCA 放在 Pipeline 裡，和補值、標準化一樣只用 train（2015–2021）fit，在 val（2022）評分。
-只用 train / val，不碰測試集，也不會覆蓋 run.py 存的 best_params。
-結果印在畫面上，並存成 results/pca_<target>.csv。
-用法（專案根目錄）：.\.venv\Scripts\python.exe models\knn\pca.py [--target log_mcap]
+輸出 results/pca_<target>.csv。
+用法：python models/knn/pca.py [--target log_mcap]
 """
 import argparse
 import sys

@@ -1,12 +1,9 @@
-r"""LightGBM 特徵重要度（DESIGN §15，階段 4a）。
+"""LightGBM 特徵重要度（DESIGN §15）。
 
-用 best_params 以 2015–2022 重新訓練（與 --stage test 相同），在測試集（2023 起）上計算：
-- TreeSHAP：LightGBM 內建 predict(pred_contrib=True)，彙總到 100 個原始特徵＋產業，以及 6 個群組。
-- 分組 permutation importance：每群一起打亂，看測試 RMSE 增加多少（預設 5 次、種子 42）。
-這是解釋已定案的模型，不回頭調參（Q44）。輸出：
-- results/importance_<target>.csv：原始特徵層（feature、group、shap_mean_abs、shap_mean、shap_share）
-- results/importance_groups_<target>.csv：群組層（加上 permutation 的 RMSE 增加量）
-用法（專案根目錄）：.\.venv\Scripts\python.exe models\lgbm\importance.py [--target log_mcap] [--repeats 5]
+以 2015–2022 重新訓練，在測試集上算 TreeSHAP（彙總到原始特徵與 6 個群組）
+與分組 permutation importance。只解釋定案的模型，不回頭調參。
+輸出 results/importance_<target>.csv、results/importance_groups_<target>.csv。
+用法：python models/lgbm/importance.py [--target log_mcap] [--repeats 5]
 """
 import argparse
 import sys

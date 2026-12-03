@@ -1,7 +1,7 @@
-"""階段 1b：全市場下載（DESIGN §12.5）。
+"""全市場下載 FinMind 資料到 data/raw/（DESIGN §12.5）。
 
-用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\download.py [--limit N]
-結束碼：0 全部完成、2 因額度或維護停止（重跑即續抓）、1 其他錯誤。
+用法：python scripts/download.py [--limit N]
+結束碼：0 完成、2 因額度或維護停止（重跑即續抓）、1 其他錯誤。
 """
 import argparse
 import logging

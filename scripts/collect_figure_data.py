@@ -1,9 +1,7 @@
-r"""把報告作圖要用的結果整理成一個 zip，上傳到 Colab 用 notebooks/report_figures.ipynb 畫圖。
+"""把作圖用的結果整理成 data/figure_data.zip，給 notebooks/report_figures.ipynb 使用。
 
-各模型資料夾的結果檔同名（例如三個 tuning_log_mcap.csv），這裡改成不重複的檔名，
-並把 params 欄（JSON 文字）拆成一般欄位、把五個模型的測試預測併成一張表。
-只讀已經跑完的結果檔，不訓練模型。輸出到 data/figure_data/ 與 data/figure_data.zip（data/ 不進 git）。
-用法（專案根目錄）：.\.venv\Scripts\python.exe scripts\collect_figure_data.py [--target log_mcap]
+只讀已跑完的結果檔：重新命名同名檔、拆開 params 欄、合併五個模型的測試預測。
+用法：python scripts/collect_figure_data.py [--target log_mcap]
 """
 import argparse
 import json
@@ -31,7 +29,7 @@ def expand_params(df):
 
 
 def curve(model, target):
-    """讀 curve.py 的輸出；檔名可能被改過（例如 mlp_curve_log_mcap.csv），取資料夾裡最新的 *curve*_<target>.csv。"""
+    """讀 curve.py 的輸出：資料夾裡最新的 *curve*_<target>.csv。"""
     files = sorted((ROOT / "models" / model / "results").glob(f"*curve*_{target}.csv"),
                    key=lambda f: f.stat().st_mtime)
     if not files:
@@ -41,7 +39,7 @@ def curve(model, target):
 
 
 def stage4(path, how_to_make):
-    """階段 4 的結果檔；沒有時說明要先跑哪支程式。"""
+    """讀分析結果檔；不存在時提示要先跑哪支程式。"""
     if not path.exists():
         raise FileNotFoundError(f"找不到 {path}，請先執行 {how_to_make}")
     return pd.read_csv(path, dtype={"stock_id": str})

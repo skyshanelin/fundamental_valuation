@@ -1,8 +1,7 @@
-"""模型 A：LightGBM（Boosting 樹）。
+"""模型 A：LightGBM（gradient boosting）。
 
-Gradient boosting 依序加入小樹，每棵新樹去擬合目前預測的殘差（負梯度），
-learning_rate 控制每棵樹的貢獻；n_estimators × learning_rate 大致決定總學習量。
-num_leaves 控制每棵樹的複雜度，min_child_samples 是葉節點最少樣本數（防過擬合）。
+每棵新樹擬合目前預測的殘差；learning_rate 控制每棵樹的貢獻，
+num_leaves 控制樹的複雜度，min_child_samples 防止過擬合。
 """
 from lightgbm import LGBMRegressor
 

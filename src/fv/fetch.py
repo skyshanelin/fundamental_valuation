@@ -21,7 +21,7 @@ class QuotaExceeded(Exception):
 def finmind_client(token, loader=None):
     """把 FinMind DataLoader 包成 client(dataset, data_id, start_date, end_date) -> DataFrame。
 
-    例外訊息會把 token 換成 ***，額度上限轉成 QuotaExceeded。
+    錯誤訊息中的 token 換成 ***，額度上限轉成 QuotaExceeded。
     """
     if loader is None:
         from FinMind.data import DataLoader

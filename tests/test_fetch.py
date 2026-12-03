@@ -136,7 +136,7 @@ def run_universe(client, stock_ids, root, now=lambda: SATURDAY):
                                 root=root, limiter=fetch.RateLimiter(sleep=lambda s: None), now=now)
 
 
-# 1b 測試 4：外圈逐檔、內圈逐 dataset
+# 測試 4：外圈逐檔、內圈逐 dataset
 def test_fetch_universe_is_stock_major(tmp_path):
     client = DatasetClient()
     report = run_universe(client, ["1101", "2330"], tmp_path)
@@ -146,7 +146,7 @@ def test_fetch_universe_is_stock_major(tmp_path):
     assert not report.stopped
 
 
-# 1b 測試 5：撞額度上限停止，remaining 從當下這檔算起
+# 測試 5：撞額度上限停止，remaining 從當下這檔算起
 def test_fetch_universe_quota_stops(tmp_path):
     client = DatasetClient({("2330", "TaiwanStockMonthRevenue"): fetch.QuotaExceeded("upper limit")})
     report = run_universe(client, ["1101", "2330", "2454"], tmp_path)
@@ -156,7 +156,7 @@ def test_fetch_universe_quota_stops(tmp_path):
     assert ("2454", "TaiwanStockPrice") not in client.calls
 
 
-# 1b 測試 6：跑到一半進入維護時段就停止
+# 測試 6：跑到一半進入維護時段就停止
 def test_fetch_universe_stops_when_maintenance_starts(tmp_path):
     moments = iter([SATURDAY, SATURDAY, datetime(2026, 11, 1, 0, 0)])
     client = DatasetClient()
@@ -167,7 +167,7 @@ def test_fetch_universe_stops_when_maintenance_starts(tmp_path):
     assert len(client.calls) == 2
 
 
-# 1b 測試 7：單一錯誤記錄後繼續
+# 測試 7：單一錯誤記錄後繼續
 def test_fetch_universe_records_error_and_continues(tmp_path):
     client = DatasetClient({("1101", "TaiwanStockPrice"): RuntimeError("boom")})
     report = run_universe(client, ["1101", "2330"], tmp_path)
@@ -177,7 +177,7 @@ def test_fetch_universe_records_error_and_continues(tmp_path):
     assert not (tmp_path / "price" / "1101.parquet").exists()
 
 
-# 1b 測試 8：重跑只補抓缺的
+# 測試 8：重跑只補抓缺的
 def test_fetch_universe_rerun_fetches_only_missing(tmp_path):
     run_universe(DatasetClient({("1101", "TaiwanStockPrice"): RuntimeError("boom")}),
                  ["1101", "2330"], tmp_path)

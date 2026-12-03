@@ -1,13 +1,9 @@
-r"""MLP 訓練曲線：每個 epoch 的訓練 loss 與 early stopping 的內部驗證分數，匯出成 csv（報告用）。
+"""MLP 訓練曲線：每個 epoch 的訓練 loss 與 early stopping 的內部驗證 R²（只用 train / val）。
 
-用 best_params 在 train（2015–2021）訓練一次，讀 sklearn 記錄的兩條曲線：
-- train_loss：MLPRegressor.loss_curve_。在「標準化後的 y」上算，等於 平方誤差 / 2 + alpha 的 L2 懲罰，
-  所以數值不是 RMSE，只看形狀（下降多快、何時變平）。
-- inner_val_r2：MLPRegressor.validation_scores_。early stopping 從訓練資料切出 10% 算的 R²，
-  不是 2022 驗證集。連續 n_iter_no_change（預設 10）輪沒有進步就停。
-最後另算一次 2022 驗證集 RMSE，印在畫面上。只用 train / val，不碰測試集。
-結果存成 results/curve_<target>.csv：epoch、train_loss、inner_val_r2。
-用法（專案根目錄）：.\.venv\Scripts\python.exe models\mlp\curve.py [--target log_mcap]
+train_loss 是標準化後 y 的平方誤差 / 2 加 L2 懲罰，不是 RMSE，只看形狀；
+inner_val_r2 來自訓練資料切出的 10%，不是 2022 驗證集。
+輸出 results/curve_<target>.csv。
+用法：python models/mlp/curve.py [--target log_mcap]
 """
 import argparse
 import sys

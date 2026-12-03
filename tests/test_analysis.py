@@ -1,4 +1,4 @@
-"""階段 4：特徵分組、SHAP 彙總、分組 permutation importance、相對殘差（DESIGN §15.3）。"""
+"""分析工具：特徵分組、SHAP 彙總、分組 permutation importance、相對殘差（DESIGN §15.3）。"""
 import numpy as np
 import pandas as pd
 import pytest

@@ -1,6 +1,6 @@
-"""階段 1c：由 data/raw/ 建出 data/processed/panel.parquet（不連網）。
+"""由 data/raw/ 建出 data/processed/panel.parquet（不連網）。
 
-用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\build_panel.py
+用法：python scripts/build_panel.py
 """
 import sys
 import time

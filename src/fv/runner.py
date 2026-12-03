@@ -1,7 +1,7 @@
-"""三個模型資料夾共用的執行流程（DESIGN §14 Q37）。
+"""三個模型共用的執行流程（DESIGN §14）。
 
---stage tune：只用 train（2015–2021）/ val（2022）調參，寫出分數表與最佳參數。
---stage test：讀最佳參數，用 2015–2022 重新訓練，評估測試集（2023 起）一次。
+--stage tune：用 train（2015–2021）/ val（2022）調參，存最佳參數。
+--stage test：用 2015–2022 重新訓練，評估測試集（2023 起）一次。
 """
 import argparse
 import time

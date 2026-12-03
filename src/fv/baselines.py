@@ -1,4 +1,4 @@
-"""Baseline 1：同產業 P/B 中位數 × 淨值（DESIGN §5、§13 Q23–Q24）。"""
+"""Baseline 1：同產業 P/B 中位數 × 淨值（DESIGN §5、§13）。"""
 import numpy as np
 from sklearn.base import BaseEstimator, RegressorMixin
 

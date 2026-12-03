@@ -1,6 +1,6 @@
-r"""合併 baseline 與三個模型資料夾的測試分數（DESIGN §14.2）。
+"""合併 baseline 與三個模型的測試分數（DESIGN §14.2）。
 
-用法（專案根目錄）：.\.venv\Scripts\python.exe scripts\compare_models.py [--target log_mcap]
+用法：python scripts/compare_models.py [--target log_mcap]
 """
 import argparse
 import sys

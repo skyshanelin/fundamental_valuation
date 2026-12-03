@@ -1,7 +1,7 @@
-"""階段 1a 試抓：驗證 DESIGN §9 三項、實測檔案大小、確認現金流量表是否為累計數。
+"""初次試抓：下載股票清單與交易日曆，並檢查 DESIGN §9 的假設（約 20 次請求）。
 
-共約 20 次 FinMind 請求。結果印在畫面上，同時存到 data/probe/probe_1a.txt。
-用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\probe_1a.py
+download.py 之前必須先跑一次。結果存到 data/probe/probe_1a.txt。
+用法：python scripts/probe_1a.py
 """
 
 

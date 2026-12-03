@@ -8,3 +8,11 @@ results/predictions/
 models/*/results/predictions/
 models/*/tune.log
 *.egg-info/
+.ruff_cache/
+
+# 內部開發紀錄，留在本機、不上傳
+docs/FEASIBILITY.md
+docs/RETRO_STAGE1.md
+docs/NO_CODE_EVALUATION.md
+docs/EXTENSION_RETURN.md
+docs/PRESENTATION_OUTLINE.md

@@ -1,10 +1,8 @@
-r"""階段 4b 殘差分析：哪些公司被 LightGBM 持續高估、低估（DESIGN §15.1 Q45–Q47）。
+"""殘差分析：哪些公司被 LightGBM 持續高估或低估（DESIGN §15.1）。
 
-讀 models/lgbm/results/predictions/lgbm_<target>.parquet（--stage test 的測試集預測），
-殘差 = 實際 − 預測（正值 = 市場價格高於基本面估值，相對高估），先扣掉同季全體平均再排名。
-扣除用到測試集資訊，只用於分析，不當成模型成績（Q46）。不訓練模型。
-輸出 results/residuals_by_company_<target>.csv（每家公司一列，依相對殘差由高估到低估排序）。
-用法（專案根目錄）：.\.venv\Scripts\python.exe scripts\residuals.py [--target log_mcap] [--min-quarters 8] [--top 20]
+殘差 = 實際 − 預測，先扣掉同季全體平均再排名；用到測試集資訊，只做分析、不算模型成績。
+輸出 results/residuals_by_company_<target>.csv。
+用法：python scripts/residuals.py [--target log_mcap] [--min-quarters 8] [--top 20]
 """
 import argparse
 import sys

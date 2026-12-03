@@ -77,7 +77,7 @@ def test_stage4a_importance_on_real_sample():
 
 
 def test_stage4b_residuals_on_real_predictions():
-    """DESIGN §15.3 測試 5（4b 部分）：用 LightGBM 的真實測試預測跑相對殘差。預測檔不進 git，沒有時 skip。"""
+    """DESIGN §15.3 測試 5：用 LightGBM 的真實測試預測跑相對殘差。預測檔不進 git，沒有時 skip。"""
     import pandas as pd
 
     from fv.analysis import relative_residuals

@@ -1,9 +1,7 @@
-r"""LightGBM 學習曲線：訓練 / 驗證 RMSE 隨樹的數量變化，匯出成 csv 供作圖（報告用）。
+"""LightGBM 學習曲線：train / val RMSE 隨樹的數量變化（只用 train / val）。
 
-用 best_params 在 train（2015–2021）訓練一次，再分別用前 k 棵樹預測 train 與 val（2022），
-不必重訓。只用 train / val，不碰測試集。結果存成 results/curve_<target>.csv：
-n_trees、train_rmse、val_rmse。
-用法（專案根目錄）：.\.venv\Scripts\python.exe models\lgbm\curve.py [--target log_mcap] [--points 100]
+訓練一次，再用前 k 棵樹預測，不必重訓。輸出 results/curve_<target>.csv。
+用法：python models/lgbm/curve.py [--target log_mcap] [--points 100]
 """
 import argparse
 import sys

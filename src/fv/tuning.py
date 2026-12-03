@@ -1,4 +1,4 @@
-"""以固定驗證集調參（DESIGN §14 Q31）。介面只收 train / val，拿不到測試集。"""
+"""以固定驗證集調參（DESIGN §14）。介面只收 train / val，拿不到測試集。"""
 import json
 import time
 

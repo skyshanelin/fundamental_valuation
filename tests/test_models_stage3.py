@@ -1,4 +1,4 @@
-"""階段 3：三個模型資料夾、調參與 runner（DESIGN §14.3）。"""
+"""三個模型資料夾、調參與 runner（DESIGN §14.3）。"""
 import json
 
 import numpy as np

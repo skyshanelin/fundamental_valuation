@@ -21,7 +21,7 @@ def target_date(year, quarter, trading_days):
 
 
 def load_trading_days():
-    """讀 data/raw/trading_date.parquet；第一次使用時從 1a 的 data/probe/ 複製過來。"""
+    """讀 data/raw/trading_date.parquet；第一次使用時從 data/probe/（probe_1a.py 產生）複製過來。"""
     path = config.RAW_DIR / "trading_date.parquet"
     if not path.exists():
         shutil.copy(config.DATA_DIR / "probe" / "trading_date.parquet", path)

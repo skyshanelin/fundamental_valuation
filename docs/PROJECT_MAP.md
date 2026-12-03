@@ -49,10 +49,9 @@
 |---|---|---|
 | `DESIGN.md` | 所有設計決定（目標、切分、模型、參數範圍、實測數字） | **必讀**，寫報告的素材都在這 |
 | `CLAUDE.md` | 給 Claude 的工作規則（防洩漏三條、FinMind 注意事項） | 看「資料洩漏防線」一段即可 |
-| `docs/FEASIBILITY.md` | 開工前的可行性評估 | 歷史紀錄，可略 |
-| `docs/RETRO_STAGE1.md` | 階段 1 的回顧（遇到的問題） | 可略 |
-| `docs/EXTENSION_RETURN.md` | 延伸實驗草案：估值誤差能否預測報酬（未採用） | 可略 |
-| `docs/NO_CODE_EVALUATION.md` | 「不寫程式能否完成」的評估 | 可略 |
+| `README.md` | 專案摘要、結果、目錄結構 | 先讀 |
+| `docs/SETUP.md` | 環境安裝與 FinMind token 設定 | 第一次執行前 |
+| `docs/REPRODUCE.md` | 從下載到圖表的完整執行步驟 | 要重跑時 |
 | `pyproject.toml` | 相依套件清單（`pip install -e ".[dev]"`）與 pytest、ruff 設定 | 不用改 |
 | `.pre-commit-config.yaml` | commit 前自動跑 `ruff` 和 `pytest` | 不用改 |
 | `.gitignore` | `data/`、`.venv/`、預測檔不進 git | 不用改 |

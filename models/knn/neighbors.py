@@ -1,8 +1,7 @@
-r"""KNN 鄰居分析：驗證集每筆的鄰居有多少是同一家公司（DESIGN §14 Q40）。
+"""KNN 鄰居分析：驗證集每筆的鄰居中，有多少是同一家公司（DESIGN §14）。
 
-用 train（2015–2021）訓練、查 val（2022）每筆的 K 個鄰居，參數讀 --stage tune 存的 best_params。
-只用 train / val，調參期間可以隨時跑。結果印在畫面上，並存成 results/neighbors_<target>.csv。
-用法（專案根目錄）：.\.venv\Scripts\python.exe models\knn\neighbors.py [--target log_mcap]
+用 train 訓練、查 val 的鄰居，參數讀 --stage tune 的 best_params。輸出 results/neighbors_<target>.csv。
+用法：python models/knn/neighbors.py [--target log_mcap]
 """
 import argparse
 import sys

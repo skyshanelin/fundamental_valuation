@@ -1,8 +1,8 @@
-"""階段 1c：市值驗證（DESIGN §4、§12.6）。
+"""市值驗證（DESIGN §4、§12.6）。
 
-第一次執行：產生 data/validation/twse_mcap.csv 範本，並對 panel 做全面的股數自我檢查（不連網）。
-填好範本後再執行：用 FinMind 抓各列日期的收盤價（每列 1 次請求），算出市值並與對照值比對。
-用法（專案根目錄）：.\\.venv\\Scripts\\python.exe scripts\\validate_mcap.py
+第一次執行：產生 data/validation/twse_mcap.csv 範本，並檢查 panel 的股數（不連網）。
+填好範本後再執行：抓收盤價算市值，與對照值比對。
+用法：python scripts/validate_mcap.py
 """
 import sys
 
