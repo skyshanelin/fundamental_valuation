@@ -14,7 +14,7 @@
 ### 1. 下載專案
 
 ```powershell
-git clone https://github.com/<帳號>/fundamental_valuation.git
+git clone https://github.com/skyshanelin/fundamental_valuation.git
 ```
 
 ```powershell
